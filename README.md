@@ -1,5 +1,11 @@
 # Resolution and Lean 4 Formalization of Ding–Zuo–Jahanbani Conjecture 2 on the Triplet Sombor Index
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25088743.svg)](https://doi.org/10.5281/zenodo.25088743)
+[![Lean 4](https://img.shields.io/badge/Lean%204-v4.36.0-blue)](https://github.com/meanpickle/triplet-sombor-conjecture-lean4/tree/main/lean_tso)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**Author:** Pengcheng Zhou (Institute of Data and Information, Tsinghua Shenzhen International Graduate School, Tsinghua University, Shenzhen 518055, China; `zhoupc22@mails.tsinghua.edu.cn`)
+
 This repository contains the complete mathematical proof, computational verification scripts, zero-axiom standalone Lean 4 formalization, and submission-ready English LaTeX manuscript resolving **Conjecture 2** of Xiaoye Ding, Xuewu Zuo, and Akbar Jahanbani (*"On the Triplet Sombor Index: Corrections and Extremal Results"*, *MATCH Communications in Mathematical and in Computer Chemistry*, Vol. 98, No. 1, pp. 457–476, 2027 / published online November 26, 2026, `doi:10.46793/match.98-1.46726`).
 
 ## Main Mathematical Result

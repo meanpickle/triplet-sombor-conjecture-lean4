@@ -7,6 +7,8 @@ authors:
     affiliation: "Institute of Data and Information, Tsinghua Shenzhen International Graduate School, Tsinghua University"
     email: "zhoupc22@mails.tsinghua.edu.cn"
 repository-code: "https://github.com/meanpickle/triplet-sombor-conjecture-lean4"
+doi: "10.5281/zenodo.25088743"
+version: "v1.0.0"
 license: MIT
 date-released: "2026-12-11"
 keywords:
