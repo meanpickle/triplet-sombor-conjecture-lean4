@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this formalization or software, please cite it as below."
+title: "The Mantel-Turán Problem for the Triplet Sombor Index: Resolution and Lean 4 Formalization of a Conjecture of Ding, Zuo, and Jahanbani"
+authors:
+  - family-names: "Zhou"
+    given-names: "Pengcheng"
+    affiliation: "Institute of Data and Information, Tsinghua Shenzhen International Graduate School, Tsinghua University"
+    email: "zhoupc22@mails.tsinghua.edu.cn"
+repository-code: "https://github.com/meanpickle/triplet-sombor-conjecture-lean4"
+license: MIT
+date-released: "2026-12-11"
+keywords:
+  - "Triplet Sombor index"
+  - "Sombor index"
+  - "triangle-free graph"
+  - "extremal graph theory"
+  - "mathematical chemistry"
+  - "Lean 4"

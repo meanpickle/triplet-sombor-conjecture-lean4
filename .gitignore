@@ -1,0 +1,22 @@
+# Lean 4 / Lake build artifacts
+.lake/
+build/
+
+# LaTeX intermediate files (keep .tex and final .pdf / figures)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# OS metadata
+.DS_Store
+Thumbs.db

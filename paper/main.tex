@@ -1,0 +1,452 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[margin=1.08in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\TSO}{\operatorname{TSO}}
+\newcommand{\SO}{\operatorname{SO}}
+
+\title[The Mantel--Tur\'an Problem for the Triplet Sombor Index]{The Mantel--Tur\'an Problem for the Triplet Sombor Index:\\ Resolution of a Conjecture of Ding, Zuo, and Jahanbani}
+
+\author{Pengcheng Zhou}
+\address{Institute of Data and Information, Tsinghua Shenzhen International Graduate School, Tsinghua University, Shenzhen 518055, China}
+\email{zhoupc22@mails.tsinghua.edu.cn}
+\date{December 2026}
+
+\subjclass[2020]{Primary 05C35, 05C07; Secondary 05C92, 92E10, 68V20}
+\keywords{Triplet Sombor index, Sombor index, triangle-free graph, Mantel's theorem, complete bipartite graph, molecular graph descriptor, Lean 4 formal verification}
+
+\begin{document}
+
+\begin{abstract}
+For a finite simple graph $G=(V,E)$, let $\mathcal{T}(G)$ denote the family of $3$-element vertex subsets inducing a connected subgraph of $G$. The \emph{Triplet Sombor index}, recently introduced as a higher-order geometric molecular descriptor capturing three-atom geminal bond-angle fragments, is defined by
+\[
+  \TSO(G) = \sum_{\{u,v,w\}\in\mathcal{T}(G)} \sqrt{d_u^2 + d_v^2 + d_w^2},
+\]
+where $d_v$ denotes the degree of vertex $v$ in $G$. In \emph{MATCH Commun.\ Math.\ Comput.\ Chem.}\ \textbf{98} (2027), 457--476, Ding, Zuo, and Jahanbani conjectured, on the basis of exhaustive enumeration up to $n \le 10$ and bipartite evaluations up to $n \le 120$, that the balanced complete bipartite Tur\'an graph $K_{\lfloor n/2\rfloor, \lceil n/2\rceil}$ maximizes $\TSO(G)$ among all connected triangle-free graphs of order $n \ge 4$.
+
+In this paper, we completely resolve and strengthen this conjecture for all (not necessarily connected) triangle-free graphs of order $n \ge 3$. Our proof proceeds in two stages. First, we establish a sharp maximum-degree-refined Mantel--Sombor inequality: for every triangle-free graph $G$ of order $n \ge 3$ and maximum degree $\Delta = \Delta(G) \ge 2$,
+\[
+  \TSO(G) \le \TSO(K_{\Delta,\, n-\Delta}),
+\]
+with equality if and only if $G \cong K_{\Delta,\, n-\Delta}$. Second, via an explicit derivative-free algebraic envelope and common-denominator rational tangent bounds, we prove that $\TSO(K_{a,\,n-a})$ is uniquely maximized over $1 \le a \le n-1$ at $a \in \{\lfloor n/2\rfloor, \lceil n/2\rceil\}$. Combining both stages shows that $\TSO(G) \le \TSO(K_{\lfloor n/2\rfloor, \lceil n/2\rceil})$ for every triangle-free graph $G$ of order $n \ge 3$, with equality if and only if $G \cong K_{\lfloor n/2\rfloor, \lceil n/2\rceil}$. All definitions, lemmas, and main theorems have been machine-verified from first principles in standalone Lean~4 without external axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Chemical Motivation}
+
+Let $G=(V,E)$ be a finite simple undirected graph of order $n=|V|$ and size $m=|E|$. For each vertex $v \in V$, we denote its open neighborhood by $N_G(v)=\{u\in V : uv\in E\}$ and its degree by $d_v = d_G(v) = |N_G(v)|$, writing $\Delta(G) = \max_{v\in V} d_v$ for the maximum degree (with $\Delta(G)=0$ if $V=\emptyset$).
+
+Since Gutman~\cite{Gutman2021} introduced a geometric framework for vertex-degree-based molecular descriptors via the \emph{Sombor index}
+\[
+  \SO(G) = \sum_{uv\in E} \sqrt{d_u^2 + d_v^2},
+\]
+the Euclidean norm of bond endpoint degrees and its elliptic, hyperbolic, Euler, and augmented variants have been extensively investigated across mathematical chemistry and quantitative structure--property/activity relationship (QSPR/QSAR) modeling~\cite{CruzGutmanRada2021,DasGutman2022,NyauliBuragohain2027,ShaoJahanbani2027}. While classical bond-additive descriptors aggregate two-atom covalent bond contributions, physicochemical properties governed by steric hindrance, conformational bending, and valence force fields depend critically on \emph{three-atom geminal triads} (bond-angle fragments $u-v-w$). Motivated by moving from two-center bond descriptors to connected three-center fragments, Sultan, Shaveisi, and Edalatzadeh~\cite{SultanShaveisiEdalatzadeh2027} introduced the \emph{Triplet Sombor index}
+\begin{equation}\label{eq:tso-def}
+  \TSO(G) = \sum_{\{u,v,w\}\in\mathcal{T}(G)} \sqrt{d_u^2 + d_v^2 + d_w^2},
+\end{equation}
+where $\mathcal{T}(G)$ is the set of all $3$-element subsets $X \subseteq V$ such that the induced subgraph $G[X]$ is connected. Very recently, Ding, Zuo, and Jahanbani~\cite{DingZuoJahanbani2027} corrected several foundational formulas in~\cite{SultanShaveisiEdalatzadeh2027}, established exact identities relating $|\mathcal{T}(G)|$ and degree moments to the triangle count $t(G)$, proved strict edge-addition monotonicity on connected graphs, and showed that $\TSO(P_n) \le \TSO(G) \le \TSO(K_n)$ for all connected graphs $G$ of order $n \ge 3$.
+
+From both a chemical and an extremal graph-theoretic standpoint, restricting attention to \emph{triangle-free} graphs is particularly natural. In organic and inorganic molecular graphs, $3$-membered rings (such as cyclopropane frameworks) incur severe Baeyer angular strain ($\approx 27.5\text{ kcal/mol}$), so the vast majority of stable molecular topologies---including all acyclic alkanes, conjugated polyenes, benzenoid polycyclic aromatic hydrocarbons, biphenylenes, and fullerene cages---are triangle-free. In classical extremal combinatorics, Mantel's theorem~\cite{Mantel1907} (the triangle-free case of Tur\'an's theorem~\cite{Turan1941}) asserts that the balanced complete bipartite graph $K_{\lfloor n/2\rfloor, \lceil n/2\rceil}$ uniquely maximizes the edge count among all triangle-free graphs of order $n$. In Section~5 of~\cite{DingZuoJahanbani2027}, Ding, Zuo, and Jahanbani posed the corresponding Mantel--Tur\'an extremal problem for the Triplet Sombor index as an open conjecture:
+
+\begin{conjecture}[Ding, Zuo, and Jahanbani~{\cite[Conjecture~2, pp.~475--476]{DingZuoJahanbani2027}}]\label{conj:dzj}
+Among connected triangle-free graphs of order $n \ge 4$, the maximum of $\TSO$ is attained by $K_{\lfloor n/2\rfloor, \lceil n/2\rceil}$.
+\end{conjecture}
+
+As reported in~\cite{DingZuoJahanbani2027}, Conjecture~\ref{conj:dzj} was verified computationally for all triangle-free graphs of order $4 \le n \le 10$ (where $K_{\lfloor n/2\rfloor, \lceil n/2\rceil}$ was observed to be the unique maximizer) and among complete bipartite graphs $K_{a,n-a}$ for $4 \le n \le 120$. Two distinct difficulties obstruct a direct proof:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Non-bipartite maximal triangle-free graphs.} Because $\TSO$ is strictly increasing under edge addition on connected graphs, any maximizer over triangle-free graphs must be maximal triangle-free. However, maximal triangle-free graphs need not be bipartite: balanced blow-ups of $C_5$, cubic cages such as the Petersen graph, and higher-chromatic Mycielskians such as the Gr\"otzsch graph are all maximal triangle-free yet non-bipartite.
+  \item \emph{Nonlinear competition across complete bipartitions.} For $K_{a,b}$ with $a+b=n$, the index takes the form
+  \begin{equation}\label{eq:Fn-intro}
+    F_n(a) := \TSO(K_{a,n-a}) = a\binom{n-a}{2}\sqrt{(n-a)^2 + 2a^2} + (n-a)\binom{a}{2}\sqrt{a^2 + 2(n-a)^2}.
+  \end{equation}
+  While the prefactor $a(n-a)$ favors balanced parts $a \approx n/2$, the Euclidean radical $\sqrt{(n-a)^2+2a^2}$ attains its minimum at $a = n/3$ and increases away from $n/3$, creating a coupled radical optimization problem in which odd orders $n=2m+1$ require separating near-balanced bipartitions $(m,m+1)$ and $(m-1,m+2)$ whose leading $O(n^4)$ and $O(n^3)$ asymptotics coincide.
+\end{enumerate}
+
+\subsection*{Main Results}
+In this paper, we overcome both obstacles and establish a complete, sharpened resolution of Conjecture~\ref{conj:dzj} that drops the connectedness hypothesis, extends down to $n=3$, characterizes all equality cases up to isomorphism, and provides a sharp intermediate bound parameterized by the maximum degree $\Delta(G)$.
+
+\begin{theorem}[Sharp Degree-Refined Triangle-Free Bound]\label{thm:degree-refined}
+Let $G$ be any (not necessarily connected) triangle-free simple graph of order $n \ge 3$ and maximum degree $\Delta = \Delta(G)$.
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em]
+  \item If $\Delta \le 1$, then $\TSO(G) = 0$.
+  \item If $2 \le \Delta \le n-1$, then
+  \begin{equation}\label{eq:deg-bound}
+    \TSO(G) \le \TSO(K_{\Delta,\, n-\Delta}),
+  \end{equation}
+  with equality if and only if $G \cong K_{\Delta,\, n-\Delta}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Optimization over Complete Bipartite Graphs]\label{thm:bipartite-opt}
+Let $n \ge 3$ be an integer, and let $F_n(a) = \TSO(K_{a,n-a})$ for $1 \le a \le n-1$. Then $F_n(n-a) = F_n(a)$, and for every $1 \le a \le n-1$,
+\begin{equation}\label{eq:bipartite-opt}
+  \TSO(K_{a,\, n-a}) \le \TSO(K_{\lfloor n/2\rfloor,\, \lceil n/2\rceil}),
+\end{equation}
+with equality if and only if $a \in \{\lfloor n/2\rfloor, \lceil n/2\rceil\}$ (equivalently, $K_{a,n-a} \cong K_{\lfloor n/2\rfloor, \lceil n/2\rceil}$).
+\end{theorem}
+
+Combining Theorems~\ref{thm:degree-refined} and~\ref{thm:bipartite-opt} immediately yields our main theorem, settling Conjecture~\ref{conj:dzj} in full generality.
+
+\begin{theorem}[Complete Resolution of Conjecture~\ref{conj:dzj}]\label{thm:main}
+For every (not necessarily connected) triangle-free simple graph $G$ of order $n \ge 3$,
+\begin{equation}\label{eq:main-bound}
+  \TSO(G) \le \TSO(K_{\lfloor n/2\rfloor,\, \lceil n/2\rceil}),
+\end{equation}
+with equality if and only if $G \cong K_{\lfloor n/2\rfloor,\, \lceil n/2\rceil}$. Explicitly, the maximum value is
+\begin{align*}
+  &\TSO(K_{\lfloor n/2\rfloor,\, \lceil n/2\rceil})\\
+  &\quad =
+  \begin{cases}
+    \dfrac{\sqrt{3}}{16}\, n^3(n-2), & \text{if } n \text{ is even},\\[1.1ex]
+    \dfrac{n^2-1}{16}\!\left((n-1)\sqrt{\dfrac{3n^2-2n+3}{4}} + (n-3)\sqrt{\dfrac{3n^2+2n+3}{4}}\right), & \text{if } n \text{ is odd}.
+  \end{cases}
+\end{align*}
+\end{theorem}
+
+Notably, every step of our proof is completely elementary and derivative-free, relying on exact sum-of-squares and positive-coefficient polynomial identities rather than differential calculus. This algebraic structure enabled a complete, self-contained formalization of Theorems~\ref{thm:degree-refined}--\ref{thm:main} in the Lean~4 theorem prover (Section~\ref{sec:lean}).
+
+\section{Wedge Decomposition and the Vertex-Degree Envelope}
+
+We begin by recording the exact bijection between connected triples and wedges in triangle-free graphs, together with the local neighborhood degree-sum inequality. A \emph{wedge} in $G$ is a pair $(v; \{u,w\})$ consisting of a center vertex $v \in V$ and a $2$-element subset $\{u,w\} \subseteq N_G(v)$.
+
+\begin{lemma}[Wedge Decomposition]\label{lem:wedge}
+Let $G=(V,E)$ be a triangle-free simple graph. Every $3$-element subset $X \in \mathcal{T}(G)$ contains a unique vertex $v \in X$ adjacent to both vertices of $X \setminus \{v\}$, and the induced subgraph $G[X]$ has exactly two edges. Consequently, $(v; X\setminus\{v\}) \mapsto X$ is a bijection between the wedges of $G$ and $\mathcal{T}(G)$, and
+\begin{equation}\label{eq:wedge-sum}
+  \TSO(G) = \sum_{v\in V} \sum_{\substack{\{u,w\}\subseteq N_G(v)\\ u\neq w}} \sqrt{d_v^2 + d_u^2 + d_w^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+A $3$-vertex graph is connected if and only if it has at least two edges. Since $G$ is triangle-free, no $3$-subset $X \subseteq V$ spans three edges. Hence every $X \in \mathcal{T}(G)$ spans exactly two edges, which share a unique common endpoint $v \in X$ of degree $2$ in $G[X]$, while the remaining two vertices $u,w \in X \setminus \{v\}$ satisfy $\{u,w\} \subseteq N_G(v)$ and $uw \notin E$. Conversely, for any vertex $v \in V$ and any $2$-subset $\{u,w\} \subseteq N_G(v)$, the $3$-subset $\{v,u,w\}$ spans the two edges $vu, vw$ (and not $uw$, by triangle-freeness), so $\{v,u,w\} \in \mathcal{T}(G)$ with unique center $v$. Summing $\sqrt{d_v^2+d_u^2+d_w^2}$ over this bijection gives~\eqref{eq:wedge-sum}.
+\end{proof}
+
+For each integer $n \ge 1$ and $d \in \{0, 1, \dots, n\}$, define the \emph{vertex-degree envelope}
+\begin{equation}\label{eq:gn-def}
+  g_n(d) := \binom{d}{2}\sqrt{d^2 + 2(n-d)^2} = \frac{d(d-1)}{2}\sqrt{d^2 + 2(n-d)^2}.
+\end{equation}
+
+\begin{lemma}[Degree-Sum Bound and Strict Monotonicity of $g_n$]\label{lem:gn-mono}
+Let $G=(V,E)$ be a triangle-free graph of order $n=|V|$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item For every edge $uv \in E$, one has $N_G(u) \cap N_G(v) = \emptyset$ and hence $d_u + d_v \le n$.
+  \item The Triplet Sombor index satisfies
+  \begin{equation}\label{eq:tso-le-sum-gn}
+    \TSO(G) \le \sum_{v\in V} g_n(d_v).
+  \end{equation}
+  \item The sequence $g_n$ satisfies $g_n(0) = g_n(1) = 0$ and is strictly increasing on $\{1, 2, \dots, n\}$:
+  \[
+    0 = g_n(0) = g_n(1) < g_n(2) < g_n(3) < \dots < g_n(n).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) If $w \in N_G(u) \cap N_G(v)$ for some $uv \in E$, then $\{u,v,w\}$ spans a triangle in $G$, a contradiction. Since $N_G(u)$ and $N_G(v)$ are disjoint subsets of $V$, we obtain
+\[
+  d_u + d_v = |N_G(u)| + |N_G(v)| = |N_G(u) \cup N_G(v)| \le |V| = n.
+\]
+
+(ii) For every vertex $v \in V$ and every pair $\{u,w\} \subseteq N_G(v)$ ($u \neq w$), part~(i) yields $d_u \le n - d_v$ and $d_w \le n - d_v$. Therefore,
+\[
+  \sqrt{d_v^2 + d_u^2 + d_w^2} \le \sqrt{d_v^2 + 2(n-d_v)^2}.
+\]
+Since there are exactly $\binom{d_v}{2}$ unordered pairs $\{u,w\} \subseteq N_G(v)$, summing over all wedges via Lemma~\ref{lem:wedge} yields~\eqref{eq:tso-le-sum-gn}.
+
+(iii) Clearly $g_n(0)=g_n(1)=0$, and $g_n(d) > 0$ for all $d \ge 2$. To show strict monotonicity for $1 \le d_1 < d_2 \le n$, it suffices (since $g_n(1)=0<g_n(d_2)$) to consider $2 \le d_1 < d_2 \le n$. Consider the quartic polynomial
+\[
+  Q_n(d) := d^2\bigl(d^2 + 2(n-d)^2\bigr) = 3d^4 - 4nd^3 + 2n^2 d^2.
+\]
+Direct expansion verifies the exact algebraic identity
+\begin{equation}\label{eq:Q-pos-id}
+  \begin{aligned}
+    &2(d_1+d_2)\bigl(Q_n(d_2) - Q_n(d_1)\bigr)\\
+    &\quad = (d_2 - d_1)\Bigl[4\bigl((d_1+d_2)n - (d_1^2 + d_1 d_2 + d_2^2)\bigr)^2
+      + 2d_1^4 + 4d_1^3 d_2 + 4d_1 d_2^3 + 2d_2^4\Bigr].
+  \end{aligned}
+\end{equation}
+Since $d_2 - d_1 > 0$, $d_1 \ge 2 > 0$, and $d_2 > 0$, the bracketed quantity is strictly positive (at least $2d_2^4 > 0$), while $2(d_1+d_2) > 0$. Hence $0 < Q_n(d_1) < Q_n(d_2)$, so taking positive square roots gives
+\[
+  0 < d_1\sqrt{d_1^2 + 2(n-d_1)^2} < d_2\sqrt{d_2^2 + 2(n-d_2)^2}.
+\]
+Multiplying by the positive, strictly increasing factor $0 < \frac{d_1-1}{2} < \frac{d_2-1}{2}$ yields $g_n(d_1) < g_n(d_2)$.
+\end{proof}
+
+\begin{remark}\label{rem:K-exact}
+For the complete bipartite graph $K_{a,n-a}$ ($1 \le a \le n-1$) with bipartition $V = A \sqcup B$ ($|A|=a$, $|B|=n-a$), every vertex in $A$ has degree $n-a$ and every vertex in $B$ has degree $a$, so $d_u + d_v = n$ holds with equality on every edge $uv \in E(K_{a,n-a})$. Thus~\eqref{eq:tso-le-sum-gn} holds with equality on $K_{a,n-a}$, giving
+\begin{equation}\label{eq:Fn-gn}
+  F_n(a) = \TSO(K_{a,n-a}) = a\, g_n(n-a) + (n-a)\, g_n(a).
+\end{equation}
+\end{remark}
+
+We are now ready to prove Theorem~\ref{thm:degree-refined}. The key idea is to partition $V$ into the neighborhood $S = N_G(v^*)$ of a single maximum-degree vertex $v^*$ and its complement $R = V \setminus S$; this partition simultaneously controls all non-bipartite maximal triangle-free graphs.
+
+\begin{proof}[Proof of Theorem~\ref{thm:degree-refined}]
+Let $G=(V,E)$ be a triangle-free graph of order $n \ge 3$ and maximum degree $\Delta = \Delta(G)$.
+
+(a) If $\Delta \le 1$, then $d_v \in \{0,1\}$ for every $v \in V$, so $g_n(d_v) = 0$ for all $v \in V$. By~\eqref{eq:tso-le-sum-gn} and $\TSO(G) \ge 0$, we obtain $\TSO(G) = 0$.
+
+(b) Suppose $2 \le \Delta \le n-1$. Choose a vertex $v^* \in V$ with $d_{v^*} = \Delta$, and partition $V = S \sqcup R$ where
+\[
+  S := N_G(v^*), \qquad R := V \setminus S, \qquad |S| = \Delta, \qquad |R| = n - \Delta \ge 1.
+\]
+For every $u \in S$, we have $v^* u \in E$, so Lemma~\ref{lem:gn-mono}(i) implies $d_u \le n - d_{v^*} = n - \Delta$. By Lemma~\ref{lem:gn-mono}(iii), $g_n$ is nondecreasing on $\{0, 1, \dots, n\}$, whence
+\begin{equation}\label{eq:S-bound}
+  g_n(d_u) \le g_n(n - \Delta) \qquad \text{for all } u \in S.
+\end{equation}
+For every $w \in R$, the definition of maximum degree gives $d_w \le \Delta$, so again by monotonicity of $g_n$,
+\begin{equation}\label{eq:R-bound}
+  g_n(d_w) \le g_n(\Delta) \qquad \text{for all } w \in R.
+\end{equation}
+Combining~\eqref{eq:tso-le-sum-gn}, \eqref{eq:S-bound}, \eqref{eq:R-bound}, and~\eqref{eq:Fn-gn}, we obtain
+\begin{equation}\label{eq:chain-deg}
+  \TSO(G) \le \sum_{u\in S} g_n(d_u) + \sum_{w\in R} g_n(d_w)
+  \le \Delta\, g_n(n-\Delta) + (n-\Delta)\, g_n(\Delta) = \TSO(K_{\Delta,\, n-\Delta}),
+\end{equation}
+which proves~\eqref{eq:deg-bound}.
+
+It remains to characterize equality. Since $\TSO$ is a graph invariant, $G \cong K_{\Delta, n-\Delta}$ clearly implies $\TSO(G) = \TSO(K_{\Delta, n-\Delta})$. Conversely, assume $\TSO(G) = \TSO(K_{\Delta, n-\Delta})$. Then every inequality in~\eqref{eq:chain-deg} must hold with equality; in particular,
+\[
+  g_n(d_u) = g_n(n-\Delta) \quad (\forall u \in S) \qquad \text{and} \qquad g_n(d_w) = g_n(\Delta) \quad (\forall w \in R).
+\]
+First, since $\Delta \ge 2$, we have $g_n(\Delta) > 0$. For every $w \in R$, $g_n(d_w) = g_n(\Delta) > 0$ forces $d_w \ge 2 \ge 1$, and strict monotonicity of $g_n$ on $\{1, \dots, n\}$ (Lemma~\ref{lem:gn-mono}(iii)) implies $d_w = \Delta$ for all $w \in R$.
+
+Second, we claim that $d_u = n - \Delta$ for every $u \in S$. Indeed, each $u \in S$ is adjacent to $v^*$, so $d_u \ge 1$; moreover, $n - \Delta \ge 1$ because $\Delta \le n - 1$. Since both $d_u$ and $n - \Delta$ lie in $\{1, \dots, n\}$ and satisfy $g_n(d_u) = g_n(n-\Delta)$, strict monotonicity of $g_n$ on $\{1, \dots, n\}$ yields $d_u = n - \Delta$ for all $u \in S$ (note that this covers both $n - \Delta \ge 2$ and the star boundary case $n - \Delta = 1$ uniformly!).
+
+Now, for any $u \in S$, no neighbor of $u$ can lie in $S$: if $z \in N_G(u) \cap S$, then $\{v^*, u, z\}$ would form a triangle in $G$. Thus $N_G(u) \subseteq V \setminus S = R$. Because $|N_G(u)| = d_u = n - \Delta = |R|$ and $R$ is finite, we deduce that $N_G(u) = R$ for every $u \in S$. Consequently, every vertex in $S$ is adjacent to every vertex in $R$. It follows that for each $w \in R$, $S \subseteq N_G(w)$. Since $|S| = \Delta = d_w = |N_G(w)|$, we obtain $N_G(w) = S$ for every $w \in R$; in particular, $R$ is also an independent set. Therefore $G$ is the complete bipartite graph with parts $(S,R)$ of sizes $\Delta$ and $n-\Delta$, i.e., $G \cong K_{\Delta, n-\Delta}$.
+\end{proof}
+
+\section{Optimization over Complete Bipartite Graphs and Proof of Theorem~\ref{thm:main}}
+
+We now prove Theorem~\ref{thm:bipartite-opt} by analyzing the function $F_n(a) = \TSO(K_{a,n-a})$ for $1 \le a \le n-1$. Observe first that $F_n(n-a) = F_n(a)$ by~\eqref{eq:Fn-gn}. For $n=3$, the only values $a \in \{1,2\}$ coincide with $\{\lfloor 3/2\rfloor, \lceil 3/2\rceil\} = \{1,2\}$ and satisfy $F_3(1)=F_3(2)=\sqrt{6}$. Thus it suffices to assume $n \ge 4$ and prove the strict inequality
+\begin{equation}\label{eq:Fn-goal}
+  F_n(a) < F_n(\lfloor n/2\rfloor) \qquad \text{for all integers } 1 \le a < \lfloor n/2\rfloor.
+\end{equation}
+
+To keep all intermediate quantities completely transparent (and directly aligned with our fraction-free formalization), write $b := n - a$ and introduce the positive integer deviation
+\[
+  D := b - a = n - 2a \ge 2,
+\]
+so that $2a = n - D$, $2b = n + D$, $4ab = n^2 - D^2$, and $X(D) := 3(n^2 + D^2)$. Multiplying~\eqref{eq:Fn-intro} by $16$ clears all factors of $1/2$:
+\begin{align}
+  16\, F_n(a)
+  &= 4ab\Bigl[2(b-1)\sqrt{4(b^2+2a^2)} + 2(a-1)\sqrt{4(a^2+2b^2)}\Bigr]\nonumber\\
+  &= (n^2 - D^2)\Bigl[(n - 2 + D)\sqrt{X(D) - 2nD} + (n - 2 - D)\sqrt{X(D) + 2nD}\Bigr],\label{eq:16Fn}
+\end{align}
+since $(n+D)^2 + 2(n-D)^2 = 3(n^2+D^2) - 2nD$ and $(n-D)^2 + 2(n+D)^2 = 3(n^2+D^2) + 2nD$.
+
+\begin{lemma}[Universal Algebraic Upper Envelope]\label{lem:envelope}
+Let $n \ge 4$ and $1 \le a \le n-1$ with $b = n-a > a$, and put $D = b - a \ge 1$ and $X(D) = 3(n^2+D^2)$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item One has the strict upper bound
+  \begin{equation}\label{eq:env-upper}
+    16\, F_n(a) < 2(n-2)(n^2 - D^2)\sqrt{3(n^2 + D^2)}.
+  \end{equation}
+  \item For any real (or integer) $0 \le U_1 \le U_2 < n^2$,
+  \begin{equation}\label{eq:env-mono}
+    (n^2 - U_2)\sqrt{3(n^2 + U_2)} \le (n^2 - U_1)\sqrt{3(n^2 + U_1)}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Write $r_- := X(D) - 2nD = 4(b^2+2a^2) > 0$ and $r_+ := X(D) + 2nD = 4(a^2+2b^2) > 0$. Since $n > 0$ and $D \ge 1$, we have $r_- < r_+$ and hence $\sqrt{r_-} < \sqrt{r_+}$. Rearranging the bracketed sum in~\eqref{eq:16Fn} gives
+\[
+  (n - 2 + D)\sqrt{r_-} + (n - 2 - D)\sqrt{r_+}
+  = (n - 2)(\sqrt{r_-} + \sqrt{r_+}) - D(\sqrt{r_+} - \sqrt{r_-})
+  < (n - 2)(\sqrt{r_-} + \sqrt{r_+}).
+\]
+Furthermore, since $r_- + r_+ = 2X(D)$ and $r_- r_+ = X(D)^2 - 4n^2 D^2 < X(D)^2$, squaring yields
+\[
+  (\sqrt{r_-} + \sqrt{r_+})^2 = r_- + r_+ + 2\sqrt{r_- r_+} \le 2X(D) + 2X(D) = 4X(D) = \bigl(2\sqrt{X(D)}\bigr)^2,
+\]
+so $\sqrt{r_-} + \sqrt{r_+} \le 2\sqrt{X(D)}$. Multiplying by $n^2 - D^2 = 4ab > 0$ and $n - 2 \ge 2 > 0$ establishes~\eqref{eq:env-upper}.
+
+(ii) Put $M := n^2 - U_2 > 0$ and $\delta := U_2 - U_1 \ge 0$, so that $U_2 = U_1 + \delta$ and $n^2 = M + U_1 + \delta$. Direct expansion gives the positive-coefficient polynomial identity
+\[
+  3(M+\delta)^2(n^2 + U_1) - 3M^2(n^2 + U_2)
+  = 3\delta\bigl(M^2 + 4 M U_1 + 3 M \delta + 2 U_1 \delta + \delta^2\bigr) \ge 0.
+\]
+Since $M = n^2 - U_2 > 0$ and $M + \delta = n^2 - U_1 > 0$, taking square roots gives~\eqref{eq:env-mono}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bipartite-opt}]
+As noted above, it suffices to prove~\eqref{eq:Fn-goal} for $n \ge 4$ and $1 \le a < \lfloor n/2\rfloor$. We consider the parity of $n$.
+
+\medskip\noindent
+\textbf{Case 1: $n = 2m$ is even ($m \ge 2$).}
+For any $1 \le a \le m-1$, we have $D = 2m - 2a \ge 2$, so $0 < D^2 < n^2$. Applying Lemma~\ref{lem:envelope}(i) and Lemma~\ref{lem:envelope}(ii) with $U_1 = 0$ and $U_2 = D^2$ yields
+\[
+  16\, F_{2m}(a) < 2(n-2)(n^2 - D^2)\sqrt{3(n^2 + D^2)} \le 2(n-2)n^2\sqrt{3n^2}.
+\]
+On the other hand, evaluating~\eqref{eq:16Fn} at $a = b = m$ (where $D=0$) gives $16\, F_{2m}(m) = n^2 \cdot 2(n-2)\sqrt{3n^2}$. Hence $F_{2m}(a) < F_{2m}(m)$.
+
+\medskip\noindent
+\textbf{Case 2: $n = 2m + 1$ is odd ($m \ge 2$).}
+Write $m = k + 2$ with integer $k \ge 0$, so $n = 2k + 5 \ge 5$. For any $1 \le a \le m - 1$, we have $D = (2m+1) - 2a \ge 3$, so $9 \le D^2 < n^2$. Applying Lemma~\ref{lem:envelope}(i) and Lemma~\ref{lem:envelope}(ii) with $U_1 = 9$ and $U_2 = D^2$, and setting $X_1 := 3(n^2 + 9) = 3n^2 + 27$, we obtain
+\begin{equation}\label{eq:odd-upper}
+  16\, F_n(a) < 2(n-2)(n^2 - 9)\sqrt{X_1}.
+\end{equation}
+Now consider the balanced bipartition $a = m$, $b = m + 1$, where $D_0 = 1$ and $X_0 := 3(n^2+1) = X_1 - 24$. By~\eqref{eq:16Fn},
+\begin{equation}\label{eq:odd-bal}
+  16\, F_n(m) = (n^2 - 1)\Bigl[(n-1)\sqrt{X_0 - 2n} + (n-3)\sqrt{X_0 + 2n}\Bigr].
+\end{equation}
+To compare~\eqref{eq:odd-bal} directly with~\eqref{eq:odd-upper} over the common radical $\sqrt{X_1}$ without squaring sums of radicals, observe the two exact rational-tangent polynomial identities in $k = m - 2 \ge 0$:
+\begin{align*}
+  X_1(X_0 - 2n) - (X_1 - n - 14)^2 &= 44k^2 + 164k + 47 > 0,\\
+  X_1(X_0 + 2n) - (X_1 + n - 14)^2 &= 44k^2 + 276k + 327 > 0,
+\end{align*}
+where $X_1 - n - 14 = 12k^2 + 58k + 83 > 0$ and $X_1 + n - 14 = 12k^2 + 62k + 93 > 0$. Dividing by $X_1 > 0$ and taking square roots yields
+\[
+  \sqrt{X_0 - 2n} > \frac{X_1 - n - 14}{\sqrt{X_1}} \qquad \text{and} \qquad \sqrt{X_0 + 2n} > \frac{X_1 + n - 14}{\sqrt{X_1}}.
+\]
+Substituting these lower bounds into~\eqref{eq:odd-bal} gives
+\[
+  \sqrt{X_1}\cdot 16\, F_n(m) > (n^2 - 1)\Bigl[(n-1)(X_1 - n - 14) + (n-3)(X_1 + n - 14)\Bigr].
+\]
+Comparing the right-hand side directly against $\sqrt{X_1}$ times the upper bound~\eqref{eq:odd-upper} via $n = 2k + 5$ yields the cubic polynomial identity
+\begin{align*}
+  &(n^2 - 1)\Bigl[(n-1)(X_1 - n - 14) + (n-3)(X_1 + n - 14)\Bigr] - 2(n-2)(n^2 - 9)X_1\\
+  &\qquad = 144k^3 + 920k^2 + 2824k + 2640 > 0,
+\end{align*}
+valid for all $k \ge 0$. Dividing by $16\sqrt{X_1} > 0$ gives $F_n(a) < F_n(m)$, completing the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $G$ be any triangle-free simple graph of order $n \ge 3$, and set $\Delta = \Delta(G)$ and $p = \lfloor n/2\rfloor$, $q = \lceil n/2\rceil = n - p$. Since $n \ge 3$, we have $p \ge 1$ and $q \ge 2$, so $\TSO(K_{p,q}) \ge p\, g_n(q) > 0$.
+
+If $\Delta \le 1$, then Theorem~\ref{thm:degree-refined}(a) gives $\TSO(G) = 0 < \TSO(K_{p,q})$, and $G \not\cong K_{p,q}$ because $\Delta(K_{p,q}) = q \ge 2$.
+
+If $2 \le \Delta \le n - 1$, then Theorems~\ref{thm:degree-refined}(b) and~\ref{thm:bipartite-opt} yield the chain
+\[
+  \TSO(G) \le \TSO(K_{\Delta,\, n-\Delta}) \le \TSO(K_{p,q}).
+\]
+Equality $\TSO(G) = \TSO(K_{p,q})$ holds if and only if both inequalities are equalities. By Theorem~\ref{thm:degree-refined}(b), the first equality holds if and only if $G \cong K_{\Delta, n-\Delta}$; by Theorem~\ref{thm:bipartite-opt}, the second equality holds if and only if $\Delta \in \{p, q\}$, in which case $K_{\Delta, n-\Delta} \cong K_{p,q}$. Conversely, if $G \cong K_{p,q}$, then $\TSO(G) = \TSO(K_{p,q})$. Evaluating~\eqref{eq:Fn-intro} at $a = \lfloor n/2\rfloor$ yields the explicit closed-form expressions.
+\end{proof}
+
+\section{Computational Benchmarks and Non-Bipartite Separation}
+
+Figure~\ref{fig:extremal} illustrates the two-stage mechanism underlying Theorems~\ref{thm:degree-refined}--\ref{thm:main}. Panel~(a) plots $(\Delta(G), \TSO(G))$ across all $5{,}789$ labeled triangle-free graphs on $n=6$ vertices against the sharp degree-refined envelope $\TSO(K_{\Delta, 6-\Delta})$ of Theorem~\ref{thm:degree-refined}, peaking uniquely at $K_{3,3}$. Panel~(b) displays the complete bipartite profile $F_{15}(a) = \TSO(K_{a,15-a})$ for odd order $n=15$ together with the analytic upper envelope $W(n/2, (n/2-a)^2) = \frac{\sqrt{3}}{16}(n-2)(n^2-D^2)\sqrt{n^2+D^2}$ derived from Lemma~\ref{lem:envelope}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_tso_extremal.pdf}
+  \caption{(a) Exhaustive distribution of $(\Delta(G), \TSO(G))$ across all labeled triangle-free graphs of order $n=6$, bounded sharply at each maximum degree $\Delta \ge 2$ by $\TSO(K_{\Delta, 6-\Delta})$ (Theorem~\ref{thm:degree-refined}) and globally by $K_{3,3}$ (Theorem~\ref{thm:main}). (b) Bipartite profile $F_{15}(a) = \TSO(K_{a,15-a})$ and the smooth algebraic upper envelope of Lemma~\ref{lem:envelope} for $n=15$.}
+  \label{fig:extremal}
+\end{figure}
+
+Table~\ref{tab:benchmarks} compares representative triangle-free chemical and extremal graphs of orders $n=10$ and $n=11$, highlighting how non-bipartite maximal triangle-free graphs (the Petersen graph, the balanced $5$-cycle blow-up $C_5[2,2,2,2,2]$, and the $4$-chromatic Gr\"otzsch graph) fall strictly below their degree-refined bipartite majorants $\TSO(K_{\Delta, n-\Delta})$.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4.8pt}
+  \caption{Comparison of $\TSO(G)$, the degree-refined bound $\TSO(K_{\Delta, n-\Delta})$ (Theorem~\ref{thm:degree-refined}), and the global triangle-free bound $\TSO(K_{\lfloor n/2\rfloor,\lceil n/2\rceil})$ (Theorem~\ref{thm:main}) across chemical and non-bipartite maximal triangle-free benchmark graphs.}
+  \label{tab:benchmarks}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Graph $G$ & $n$ & $\Delta(G)$ & $\TSO(G)$ & $\TSO(K_{\Delta, n-\Delta})$ & $\TSO(K_{\lfloor n/2\rfloor,\lceil n/2\rceil})$ \\
+    \midrule
+    Naphthalene (benzenoid PAH) & $10$ & $3$ & $57.3567$ & $732.9029$ & $866.0254$ \\
+    Petersen graph (cubic cage) & $10$ & $3$ & $155.8846$ & $732.9029$ & $866.0254$ \\
+    Balanced blow-up $C_5[2,2,2,2,2]$ & $10$ & $4$ & $415.6922$ & $832.4826$ & $866.0254$ \\
+    Unbalanced bipartite $K_{4,6}$ & $10$ & $6$ & $832.4826$ & $832.4826$ & $866.0254$ \\
+    Balanced Tur\'an graph $K_{5,5}$ & $10$ & $5$ & $866.0254$ & $866.0254$ & $866.0254$ \\
+    \midrule
+    Gr\"otzsch graph ($\chi=4$ Mycielskian) & $11$ & $5$ & $360.1589$ & $1286.4529$ & $1286.4529$ \\
+    Balanced Tur\'an graph $K_{5,6}$ & $11$ & $6$ & $1286.4529$ & $1286.4529$ & $1286.4529$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+To guarantee absolute logical rigor and eliminate any possibility of hidden edge cases (such as disconnected components, small orders $n \in \{3,4,5\}$, the star boundary $\Delta = n-1$, or rational-approximation rounding in the odd-$n$ radical comparison), we formalized the entire proof of Theorems~\ref{thm:degree-refined}, \ref{thm:bipartite-opt}, and~\ref{thm:main} in Lean~4 (\texttt{v4.36.0}).
+
+Rather than relying on external library axioms or floating-point interval checks, the streamlined formalization is completely self-contained and dependency-free ($2{,}117$ lines across three concise modules):
+{\sloppy
+\begin{enumerate}[label=\arabic*.,leftmargin=2.2em]
+  \item \texttt{TripletSombor/NNReal.lean} ($810$ lines): Constructs the nonnegative real numbers $\mathbb{R}_{\ge 0}$ (\texttt{NNReal}) from first principles as open upper Dedekind cuts of positive rationals (\texttt{PosRat}), establishing the linear order, ordered commutative semiring structure, Archimedean cancellation, density of rational squares, and the exact Dedekind square root \texttt{NNReal.sqrt} satisfying \texttt{sqrt\_sq : sqrt x * sqrt x = x} for all $x \in \mathbb{R}_{\ge 0}$.
+  \item \texttt{TripletSombor/Graph.lean} ($690$ lines): Formalizes simple undirected graphs \texttt{SimpleGraph n} on \texttt{Fin n}, vertex degrees, \texttt{TriangleFree}, induced $3$-vertex connectivity \texttt{isConnected\allowbreak Triple} (defined directly via path reachability inside $\{u,v,w\}$), the Triplet Sombor index \texttt{TSO}, complete bipartite graphs \texttt{complete\allowbreak Bipartite n a}, graph isomorphism \texttt{GraphIso}, isomorphism invariance \nolinkurl{tso_eq_of_graphIso_triangleFree}, and a structural-induction proof of the exact wedge decomposition \nolinkurl{tso_eq_wedge_sum}.
+  \item \texttt{TripletSombor/Extremal.lean} ($617$ lines): Formalizes the quartic positivity identity~\eqref{eq:Q-pos-id}, strict monotonicity of the vertex envelope, Theorem~\ref{thm:degree-refined} (\texttt{tso\_le\_\allowbreak complete\allowbreak Bipartite\_\allowbreak maxDeg} and \texttt{tso\_eq\_\allowbreak complete\allowbreak Bipartite\_\allowbreak maxDeg\_iff}), Theorem~\ref{thm:bipartite-opt} (\texttt{tso\_\allowbreak complete\allowbreak Bipartite\_\allowbreak le\_balanced}), and the main resolution Theorem~\ref{thm:main}:
+\begin{verbatim}
+theorem ding_zuo_jahanbani_conjecture_2 {n : Nat} (G : SimpleGraph n)
+    (hn : 3 <= n) (htf : G.TriangleFree) :
+    G.TSO <= (completeBipartite n (n / 2)).TSO /\
+    (G.TSO = (completeBipartite n (n / 2)).TSO <->
+     GraphIso G (completeBipartite n (n / 2)))
+\end{verbatim}
+\end{enumerate}
+\par}
+
+Auditing the compiled proof term via Lean's kernel command \texttt{\#print axioms} on \nolinkurl{ding_zuo_jahanbani_conjecture_2} confirms zero \texttt{sorry} placeholders, zero \texttt{native\_decide} trust assumptions, and zero user-defined axioms---depending solely on Lean's three standard kernel axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). The complete Lean~4 source code and computational verification scripts are publicly available at \url{https://github.com/meanpickle/triplet-sombor-conjecture-lean4}.
+
+\begin{thebibliography}{99}
+
+\bibitem{CruzGutmanRada2021}
+R.~Cruz, I.~Gutman, and J.~Rada,
+Sombor index of chemical graphs,
+\emph{Appl.\ Math.\ Comput.}\ \textbf{399} (2021), 126018.
+
+\bibitem{DasGutman2022}
+K.~C.~Das and I.~Gutman,
+On Sombor index of trees,
+\emph{Appl.\ Math.\ Comput.}\ \textbf{412} (2022), 126575.
+
+\bibitem{DingZuoJahanbani2027}
+X.~Ding, X.~Zuo, and A.~Jahanbani,
+On the Triplet Sombor index: Corrections and extremal results,
+\emph{MATCH Commun.\ Math.\ Comput.\ Chem.}\ \textbf{98} (2027), 457--476,
+\texttt{doi:10.46793/match.98-1.46726}.
+
+\bibitem{Gutman2021}
+I.~Gutman,
+Geometric approach to degree-based topological indices: Sombor indices,
+\emph{MATCH Commun.\ Math.\ Comput.\ Chem.}\ \textbf{86} (2021), 11--16.
+
+\bibitem{Mantel1907}
+W.~Mantel,
+Problem 28,
+\emph{Wiskundige Opgaven}\ \textbf{10} (1907), 60--61.
+
+\bibitem{NyauliBuragohain2027}
+G.~G.~Nyauli and J.~Buragohain,
+Geometric approach to degree-based topological indices: Degree-ratio Sombor indices of graphs,
+\emph{MATCH Commun.\ Math.\ Comput.\ Chem.}\ \textbf{97} (2027), 135--164.
+
+\bibitem{ShaoJahanbani2027}
+Z.~Shao and A.~Jahanbani,
+On the degree-ratio Sombor index: Corrections and new bounds,
+\emph{MATCH Commun.\ Math.\ Comput.\ Chem.}\ \textbf{97} (2027), 657--675.
+
+\bibitem{SultanShaveisiEdalatzadeh2027}
+M.~A.~Sultan, F.~Shaveisi, and B.~Edalatzadeh,
+Triplet Sombor index of graphs,
+\emph{MATCH Commun.\ Math.\ Comput.\ Chem.}\ \textbf{97} (2027), 1263--1280,
+\texttt{doi:10.46793/match.97-3.18026}.
+
+\bibitem{Turan1941}
+P.~Tur\'an,
+On an extremal problem in graph theory,
+\emph{Mat.\ Fiz.\ Lapok}\ \textbf{48} (1941), 436--452.
+
+\end{thebibliography}
+
+\end{document}
